@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflows | Super GPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #D97757;
+            --primary-light: #F5E6DF;
+            --primary-dark: #C4623E;
+            --bg: #FFFFFF;
+            --bg-secondary: #F9F8F7;
+            --bg-tertiary: #F1EFEc;
+            --text-primary: #1A1A1A;
+            --text-secondary: #6B6B6B;
+            --text-muted: #9E9E9E;
+            --border: #E8E5E1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-link.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+
+        .canvas {
+            background-color: #F9F8F7;
+            background-image: radial-gradient(circle, #d1cdc8 1px, transparent 1px);
+            background-size: 24px 24px;
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .node {
+            position: absolute;
+            width: 180px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            cursor: grab;
+            z-index: 10;
+        }
+
+        .node:active { cursor: grabbing; }
+
+        .node-port {
+            width: 10px;
+            height: 10px;
+            background: var(--border);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 2px solid white;
+        }
+
+        .node-port.input { left: -6px; }
+        .node-port.output { right: -6px; }
+
+        .node-port:hover { background: var(--primary); }
+
+        .workflow-top-bar {
+            height: 56px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .panel-left, .panel-right {
+            width: 240px;
+            background: white;
+            border-right: 1px solid var(--border);
+            height: calc(100vh - 112px);
+            overflow-y: auto;
+        }
+
+        .panel-right { border-right: none; border-left: 1px solid var(--border); }
+
+        .draggable-node {
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+
+        .draggable-node:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .connection-line {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 h-[56px] bg-white border-b border-[#E8E5E1] flex items-center justify-between px-6 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-[18px] font-bold text-[#D97757]">⚡ Super GPT</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 rounded-full bg-[#D97757] flex items-center justify-center text-white font-bold text-[14px]">NS</div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed top-[56px] left-0 w-[240px] bottom-0 bg-[#F9F8F7] border-r border-[#E8E5E1] flex flex-col z-40 transition-all duration-300 overflow-hidden">
+        <div class="flex-1 py-4 overflow-y-auto">
+            <nav class="flex flex-col px-2 gap-1">
+                <!-- Main Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('main-section')">
+                        <span>Main</span>
+                        <svg id="main-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="main-section" class="space-y-1 mt-1">
+                        <a href="index.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Dashboard</span>
+                        </a>
+                        <a href="chat.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Chat</span>
+                        </a>
+                        <a href="agents.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Super GPTs</span>
+                        </a>
+                        <a href="phd-gpt.html" class="sidebar-link flex items-center h-[32px] px-3 pl-8 gap-2 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="text-[14px]">🎓</span> 
+                            <span class="text-[12px] font-medium flex-1">PhD Assistant</span>
+                            <span class="text-[9px] font-bold bg-[#F5E6DF] text-[#D97757] px-1.5 py-0.5 rounded uppercase tracking-wider">Featured</span>
+                        <a href="gpt-builder.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0-.83-.83-.83-2.17 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6l-.86.86v.86c0 .85-.33 1.65-.93 2.25l-1.25 1.25c-.42.42-.47 1.08-.13 1.56l.14.18c.37.48.37 1.15 0 1.63l-.14.18c-.34.48-.29 1.14.13 1.56l1.25 1.25c.42.42 1.08.47 1.56.13l.18-.14c.48-.37 1.15-.37 1.63 0l.18.14c.48.34 1.14.29 1.56-.13l1.25-1.25c.42-.42.47-1.08.13-1.56l-.14-.18c-.37-.48-.37-1.15 0-1.63l.14-.18c.34-.48.29-1.14-.13-1.56Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">GPT Builder</span>
+                        </a>
+                        <a href="skills.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Skills</span>
+                        </a>
+                        <a href="tools.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a2 2 0 0 1-2.83-2.83l-3.94 3.6Z"/><path d="m10 14 3 3"/><path d="m7 17 3 3"/><path d="M17.3 12.7a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.7-2.7a2 2 0 0 0-2.83-2.83l-2.87 2.53Z"/><path d="M3.13 14.73 2 19l4.27-1.13a2 2 0 0 0 1.32-.88l11.15-11.15a2 2 0 0 0-2.83-2.83L4.76 14.16a2 2 0 0 0-.63 1.57Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tools</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Workspace Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('workspace-section')">
+                        <span>Workspace</span>
+                        <svg id="workspace-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="workspace-section" class="space-y-1 mt-1">
+                        <a href="task.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tasks / Runs</span>
+                        </a>
+                        <a href="workflows.html" class="sidebar-link active flex items-center h-[36px] px-3 gap-3 text-primary bg-primary-light rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-bold">Workflows</span>
+                        </a>
+                        <a href="files.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Files / Assets</span>
+                        </a>
+                        <a href="history.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">History</span>
+                        </a>
+                        <a href="templates.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Templates</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- System Section -->
+                <div class="mt-auto pt-4 border-t border-[#E8E5E1] mx-2">
+                    <a href="settings.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                        <span class="group-hover:scale-110 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span> 
+                        <span class="text-[13px] font-medium">Settings</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-[#E8E5E1] bg-white/50 backdrop-blur-sm">
+            <div class="mb-2 flex justify-between text-[11px] font-bold uppercase tracking-wider">
+                <span class="text-muted">Usage</span>
+                <span class="text-primary">47 / 100 tasks</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#E8E5E1] rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-primary to-orange-400" style="width: 47%"></div>
+            </div>
+            <a href="settings.html" class="mt-4 flex items-center justify-center h-[32px] bg-primary-light text-primary rounded-[6px] text-[12px] font-bold hover:bg-primary hover:text-white transition-all">
+                Upgrade to Pro
+            </a>
+        </div>
+    </aside>
+
+    <script>
+        function toggleSidebarSection(id) {
+            const section = document.getElementById(id);
+            const icon = document.getElementById(id + '-icon');
+            if (section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                section.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+    </script>
+
+    <!-- Main Content -->
+    <main class="ml-[240px] pt-[56px] flex flex-col h-screen">
+        <!-- Workflow Top Bar -->
+        <div class="workflow-top-bar flex items-center">
+            <div class="flex items-center gap-4">
+                <a href="index.html" class="text-secondary hover:text-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </a>
+                <div class="flex items-center gap-2">
+                    <input type="text" value="Content Pipeline" class="font-bold text-[16px] focus:outline-none border-b border-transparent focus:border-primary">
+                    <span class="px-2 py-0.5 bg-[#F1EFEc] text-secondary rounded text-[10px] font-bold uppercase">Draft</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button class="px-4 py-1.5 border border-[#E8E5E1] rounded-[6px] text-[13px] font-semibold hover:bg-[#F9F8F7]">Save</button>
+                <button class="px-4 py-1.5 bg-primary text-white rounded-[6px] text-[13px] font-bold hover:bg-primary-dark">▶ Run Workflow</button>
+            </div>
+        </div>
+
+        <div class="flex flex-1">
+            <!-- Left Panel: Node Library -->
+            <div class="panel-left p-4 space-y-6">
+                <div>
+                    <h3 class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-3">Triggers</h3>
+                    <div class="space-y-2">
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>🕐</span> Schedule
+                        </div>
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>📥</span> Webhook
+                        </div>
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>📝</span> Manual
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-3">Agents</h3>
+                    <div class="space-y-2">
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>✍️</span> Blog Writer
+                        </div>
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>🔍</span> Researcher
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-3">Actions</h3>
+                    <div class="space-y-2">
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>📤</span> Send Email
+                        </div>
+                        <div class="draggable-node p-2 border border-[#E8E5E1] rounded-[6px] flex items-center gap-2 text-[13px]" draggable="true">
+                            <span>💾</span> Save to Files
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Panel: Canvas -->
+            <div class="canvas" id="canvas">
+                <svg id="connections-svg" class="absolute top-0 left-0 w-full h-full pointer-events-none"></svg>
+                
+                <!-- Pre-built nodes -->
+                <div class="node" style="top: 100px; left: 50px;" id="node-1">
+                    <div class="text-[9px] text-muted font-bold uppercase mb-1">Trigger</div>
+                    <div class="flex items-center gap-2 font-bold text-[13px]">
+                        <span>📝</span> Manual Trigger
+                    </div>
+                    <div class="node-port output"></div>
+                </div>
+
+                <div class="node" style="top: 100px; left: 300px;" id="node-2">
+                    <div class="text-[9px] text-muted font-bold uppercase mb-1">Agent</div>
+                    <div class="flex items-center gap-2 font-bold text-[13px]">
+                        <span>🔍</span> Market Researcher
+                    </div>
+                    <div class="node-port input"></div>
+                    <div class="node-port output"></div>
+                </div>
+
+                <div class="node" style="top: 100px; left: 550px;" id="node-3">
+                    <div class="text-[9px] text-muted font-bold uppercase mb-1">Agent</div>
+                    <div class="flex items-center gap-2 font-bold text-[13px]">
+                        <span>✍️</span> Blog Writer
+                    </div>
+                    <div class="node-port input"></div>
+                    <div class="node-port output"></div>
+                </div>
+
+                <div class="node" style="top: 100px; left: 800px;" id="node-4">
+                    <div class="text-[9px] text-muted font-bold uppercase mb-1">Action</div>
+                    <div class="flex items-center gap-2 font-bold text-[13px]">
+                        <span>📤</span> Send Email
+                    </div>
+                    <div class="node-port input"></div>
+                </div>
+
+                <!-- Canvas Controls -->
+                <div class="absolute bottom-6 right-6 flex flex-col gap-2">
+                    <button class="w-8 h-8 bg-white border border-[#E8E5E1] rounded shadow-sm flex items-center justify-center hover:bg-[#F1EFEc]">+</button>
+                    <button class="w-8 h-8 bg-white border border-[#E8E5E1] rounded shadow-sm flex items-center justify-center hover:bg-[#F1EFEc]">-</button>
+                    <button class="w-8 h-8 bg-white border border-[#E8E5E1] rounded shadow-sm flex items-center justify-center hover:bg-[#F1EFEc]">⊡</button>
+                    <button class="w-8 h-8 bg-white border border-[#E8E5E1] rounded shadow-sm flex items-center justify-center hover:bg-[#F1EFEc] text-red-500">🗑️</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Config -->
+            <div class="panel-right p-4 space-y-6">
+                <h3 class="text-[14px] font-bold">Node Configuration</h3>
+                <div id="config-content" class="space-y-4">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-secondary uppercase tracking-wider">Node Name</label>
+                        <input type="text" value="Market Researcher" class="w-full px-3 py-2 border border-[#E8E5E1] rounded-[6px] text-[13px]">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-secondary uppercase tracking-wider">Research Depth</label>
+                        <select class="w-full px-2 py-2 border border-[#E8E5E1] rounded-[6px] text-[13px]">
+                            <option>Standard</option>
+                            <option>Quick</option>
+                            <option>Deep</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-secondary uppercase tracking-wider">Max Sources</label>
+                        <input type="number" value="10" class="w-full px-3 py-2 border border-[#E8E5E1] rounded-[6px] text-[13px]">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="text-[13px] font-medium">Include competitors</label>
+                        <div class="w-10 h-5 bg-primary rounded-full relative cursor-pointer">
+                            <div class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full"></div>
+                        </div>
+                    </div>
+                    <button class="w-full py-2 bg-[#F1EFEc] text-primary font-bold rounded-[6px] text-[13px] mt-4">Apply Changes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Panel: Logs -->
+        <div class="h-[140px] bg-white border-t border-[#E8E5E1] p-4 overflow-y-auto">
+            <h3 class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Last Run Logs</h3>
+            <div class="font-mono text-[12px] space-y-1">
+                <div class="text-success">✅ 10:30:01 — Workflow started</div>
+                <div class="text-success">✅ 10:30:02 — Triggered manually</div>
+                <div class="text-secondary">🟠 10:30:05 — Executing: Market Researcher...</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const svg = document.getElementById('connections-svg');
+        let isDragging = false;
+        let activeNode = null;
+        let offset = { x: 0, y: 0 };
+
+        function drawConnections() {
+            svg.innerHTML = '';
+            const connections = [
+                { from: 'node-1', to: 'node-2' },
+                { from: 'node-2', to: 'node-3' },
+                { from: 'node-3', to: 'node-4' }
+            ];
+
+            connections.forEach(conn => {
+                const fromEl = document.getElementById(conn.from);
+                const toEl = document.getElementById(conn.to);
+                if (!fromEl || !toEl) return;
+
+                const fromRect = fromEl.getBoundingClientRect();
+                const toRect = toEl.getBoundingClientRect();
+                const canvasRect = canvas.getBoundingClientRect();
+
+                const x1 = fromRect.right - canvasRect.left;
+                const y1 = fromRect.top + fromRect.height / 2 - canvasRect.top;
+                const x2 = toRect.left - canvasRect.left;
+                const y2 = toRect.top + toRect.height / 2 - canvasRect.top;
+
+                const cp1x = x1 + (x2 - x1) / 2;
+                const cp2x = x1 + (x2 - x1) / 2;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} C ${cp1x} ${y1}, ${cp2x} ${y2}, ${x2} ${y2}`);
+                path.setAttribute('stroke', '#E8E5E1');
+                path.setAttribute('stroke-width', '2');
+                path.setAttribute('fill', 'none');
+                svg.appendChild(path);
+            });
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const node = e.target.closest('.node');
+            if (node) {
+                isDragging = true;
+                activeNode = node;
+                const rect = node.getBoundingClientRect();
+                offset.x = e.clientX - rect.left;
+                offset.y = e.clientY - rect.top;
+                node.style.zIndex = 100;
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging && activeNode) {
+                const canvasRect = canvas.getBoundingClientRect();
+                let x = e.clientX - canvasRect.left - offset.x;
+                let y = e.clientY - canvasRect.top - offset.y;
+                
+                activeNode.style.left = `${x}px`;
+                activeNode.style.top = `${y}px`;
+                drawConnections();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (activeNode) activeNode.style.zIndex = 10;
+            isDragging = false;
+            activeNode = null;
+        });
+
+        window.addEventListener('load', drawConnections);
+        window.addEventListener('resize', drawConnections);
+    </script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Templates | Super GPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #D97757;
+            --primary-light: #F5E6DF;
+            --primary-dark: #C4623E;
+            --bg: #FFFFFF;
+            --bg-secondary: #F9F8F7;
+            --bg-tertiary: #F1EFEc;
+            --text-primary: #1A1A1A;
+            --text-secondary: #6B6B6B;
+            --text-muted: #9E9E9E;
+            --border: #E8E5E1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            margin: 0;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sidebar-link.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            transition: all 0.18s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.10);
+        }
+
+        .use-btn {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.2s ease;
+        }
+
+        .card:hover .use-btn {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .filter-pill {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-pill.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 h-[56px] bg-white border-b border-[#E8E5E1] flex items-center justify-between px-6 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-[18px] font-bold text-[#D97757]">⚡ Super GPT</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 rounded-full bg-[#D97757] flex items-center justify-center text-white font-bold text-[14px]">NS</div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed top-[56px] left-0 w-[240px] bottom-0 bg-[#F9F8F7] border-r border-[#E8E5E1] flex flex-col z-40 transition-all duration-300 overflow-hidden">
+        <div class="flex-1 py-4 overflow-y-auto">
+            <nav class="flex flex-col px-2 gap-1">
+                <!-- Main Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('main-section')">
+                        <span>Main</span>
+                        <svg id="main-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="main-section" class="space-y-1 mt-1">
+                        <a href="index.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Dashboard</span>
+                        </a>
+                        <a href="chat.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Chat</span>
+                        </a>
+                        <a href="agents.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Super GPTs</span>
+                        </a>
+                        <a href="phd-gpt.html" class="sidebar-link flex items-center h-[32px] px-3 pl-8 gap-2 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="text-[14px]">🎓</span> 
+                            <span class="text-[12px] font-medium flex-1">PhD Assistant</span>
+                            <span class="text-[9px] font-bold bg-[#F5E6DF] text-[#D97757] px-1.5 py-0.5 rounded uppercase tracking-wider">Featured</span>
+                        <a href="gpt-builder.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0-.83-.83-.83-2.17 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6l-.86.86v.86c0 .85-.33 1.65-.93 2.25l-1.25 1.25c-.42.42-.47 1.08-.13 1.56l.14.18c.37.48.37 1.15 0 1.63l-.14.18c-.34.48-.29 1.14.13 1.56l1.25 1.25c.42.42 1.08.47 1.56.13l.18-.14c.48-.37 1.15-.37 1.63 0l.18.14c.48.34 1.14.29 1.56-.13l1.25-1.25c.42-.42.47-1.08.13-1.56l-.14-.18c-.37-.48-.37-1.15 0-1.63l.14-.18c.34-.48.29-1.14-.13-1.56Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">GPT Builder</span>
+                        </a>
+                        <a href="skills.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Skills</span>
+                        </a>
+                        <a href="tools.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a2 2 0 0 1-2.83-2.83l-3.94 3.6Z"/><path d="m10 14 3 3"/><path d="m7 17 3 3"/><path d="M17.3 12.7a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.7-2.7a2 2 0 0 0-2.83-2.83l-2.87 2.53Z"/><path d="M3.13 14.73 2 19l4.27-1.13a2 2 0 0 0 1.32-.88l11.15-11.15a2 2 0 0 0-2.83-2.83L4.76 14.16a2 2 0 0 0-.63 1.57Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tools</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Workspace Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('workspace-section')">
+                        <span>Workspace</span>
+                        <svg id="workspace-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="workspace-section" class="space-y-1 mt-1">
+                        <a href="task.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tasks / Runs</span>
+                        </a>
+                        <a href="workflows.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Workflows</span>
+                        </a>
+                        <a href="files.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Files / Assets</span>
+                        </a>
+                        <a href="history.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">History</span>
+                        </a>
+                        <a href="templates.html" class="sidebar-link active flex items-center h-[36px] px-3 gap-3 text-primary bg-primary-light rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-bold">Templates</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- System Section -->
+                <div class="mt-auto pt-4 border-t border-[#E8E5E1] mx-2">
+                    <a href="settings.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                        <span class="group-hover:scale-110 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span> 
+                        <span class="text-[13px] font-medium">Settings</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-[#E8E5E1] bg-white/50 backdrop-blur-sm">
+            <div class="mb-2 flex justify-between text-[11px] font-bold uppercase tracking-wider">
+                <span class="text-muted">Usage</span>
+                <span class="text-primary">47 / 100 tasks</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#E8E5E1] rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-primary to-orange-400" style="width: 47%"></div>
+            </div>
+            <a href="settings.html" class="mt-4 flex items-center justify-center h-[32px] bg-primary-light text-primary rounded-[6px] text-[12px] font-bold hover:bg-primary hover:text-white transition-all">
+                Upgrade to Pro
+            </a>
+        </div>
+    </aside>
+
+    <script>
+        function toggleSidebarSection(id) {
+            const section = document.getElementById(id);
+            const icon = document.getElementById(id + '-icon');
+            if (section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                section.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+    </script>
+
+    <!-- Main Content -->
+    <main class="ml-[240px] pt-[56px] p-8 min-h-screen space-y-8">
+        <header>
+            <h1 class="text-[28px] font-bold text-primary">Templates</h1>
+            <p class="text-secondary">Start fast with pre-built agent workflows designed for common business needs.</p>
+        </header>
+
+        <!-- Search + Filters -->
+        <div class="space-y-4">
+            <div class="relative">
+                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </div>
+                <input type="text" placeholder="Search templates..." class="w-full h-[48px] bg-white border border-[#E8E5E1] rounded-[8px] pl-12 pr-4 text-[16px] focus:outline-none focus:border-[#D97757]">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <div class="filter-pill active px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white">All</div>
+                <div class="filter-pill px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white hover:bg-[#F1EFEc]">Writing</div>
+                <div class="filter-pill px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white hover:bg-[#F1EFEc]">Research</div>
+                <div class="filter-pill px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white hover:bg-[#F1EFEc]">Marketing</div>
+                <div class="filter-pill px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white hover:bg-[#F1EFEc]">Code</div>
+                <div class="filter-pill px-4 py-1.5 border border-[#E8E5E1] rounded-full text-[13px] font-medium bg-white hover:bg-[#F1EFEc]">Productivity</div>
+            </div>
+        </div>
+
+        <!-- Featured Row -->
+        <div class="grid grid-cols-3 gap-6">
+            <div class="card bg-gradient-to-br from-white to-[#F5E6DF]">
+                <div class="h-1 bg-gradient-to-r from-[#D97757] to-[#F5A623]"></div>
+                <div class="p-6 space-y-4">
+                    <span class="text-4xl">🚀</span>
+                    <div>
+                        <h3 class="text-lg font-bold">Product Launch Kit</h3>
+                        <p class="text-[13px] text-secondary">3-agent workflow: Research + Blog + Ad Copy.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">Workflow</span>
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">~8 min</span>
+                    </div>
+                    <a href="workflows.html" class="w-full h-[40px] bg-[#D97757] text-white rounded-[6px] font-bold flex items-center justify-center hover:bg-[#C4623E]">Use Template</a>
+                </div>
+            </div>
+            <div class="card bg-gradient-to-br from-white to-[#F5E6DF]">
+                <div class="h-1 bg-gradient-to-r from-[#D97757] to-[#F5A623]"></div>
+                <div class="p-6 space-y-4">
+                    <span class="text-4xl">📰</span>
+                    <div>
+                        <h3 class="text-lg font-bold">Weekly Research Digest</h3>
+                        <p class="text-[13px] text-secondary">2-agent workflow: Deep Research + Summary.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">Workflow</span>
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">~5 min</span>
+                    </div>
+                    <a href="workflows.html" class="w-full h-[40px] bg-[#D97757] text-white rounded-[6px] font-bold flex items-center justify-center hover:bg-[#C4623E]">Use Template</a>
+                </div>
+            </div>
+            <div class="card bg-gradient-to-br from-white to-[#F5E6DF]">
+                <div class="h-1 bg-gradient-to-r from-[#D97757] to-[#F5A623]"></div>
+                <div class="p-6 space-y-4">
+                    <span class="text-4xl">🛡️</span>
+                    <div>
+                        <h3 class="text-lg font-bold">Code Review Pipeline</h3>
+                        <p class="text-[13px] text-secondary">2-agent workflow: Bug Audit + Performance Check.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">Workflow</span>
+                        <span class="px-2 py-0.5 bg-white/50 border border-[#E8E5E1] rounded text-[10px] font-bold uppercase">~3 min</span>
+                    </div>
+                    <a href="workflows.html" class="w-full h-[40px] bg-[#D97757] text-white rounded-[6px] font-bold flex items-center justify-center hover:bg-[#C4623E]">Use Template</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Templates Grid -->
+        <div class="grid grid-cols-3 gap-6" id="templates-grid">
+            <!-- JS will populate -->
+        </div>
+    </main>
+
+    <script>
+        const templates = [
+            { emoji: '✍️', name: 'Blog Post from Keyword', type: 'Task', agent: 'Blog Writer', time: '~1 min' },
+            { emoji: '🔍', name: 'Competitor Analysis Report', type: 'Workflow', agent: 'Researcher + Analyst', time: '~5 min' },
+            { emoji: '📧', name: 'Email Sequence (5 emails)', type: 'Workflow', agent: 'Email Drafter', time: '~3 min' },
+            { emoji: '🌐', name: 'Landing Page Generator', type: 'Task', agent: 'Web Builder', time: '~2 min' },
+            { emoji: '📰', name: 'Weekly Newsletter', type: 'Task', agent: 'Newsletter Writer', time: '~2 min' },
+            { emoji: '🐦', name: 'LinkedIn + Twitter Pack', type: 'Workflow', agent: 'LinkedIn + Tweet', time: '~3 min' },
+            { emoji: '📄', name: 'PDF to Summary', type: 'Task', agent: 'Doc Summarizer', time: '~1 min' },
+            { emoji: '📧', name: 'Cold Outreach Email', type: 'Task', agent: 'Email Drafter', time: '~1 min' },
+            { emoji: '🧪', name: 'A/B Headline Test', type: 'Task', agent: 'A/B Test Generator', time: '~1 min' },
+            { emoji: '📈', name: 'Growth Strategy Doc', type: 'Task', agent: 'Growth Strategist', time: '~4 min' },
+            { emoji: '🔧', name: 'Bug Report + Fix', type: 'Workflow', agent: 'Bug Fixer + Reviewer', time: '~3 min' },
+            { emoji: '📊', name: 'Market Entry Research', type: 'Workflow', agent: 'Researcher + Analyst', time: '~6 min' }
+        ];
+
+        function renderTemplates() {
+            const grid = document.getElementById('templates-grid');
+            grid.innerHTML = templates.map(t => `
+                <div class="card p-6 flex flex-col gap-4">
+                    <span class="text-3xl">${t.emoji}</span>
+                    <div class="space-y-1">
+                        <h3 class="font-bold">${t.name}</h3>
+                        <p class="text-[12px] text-secondary">Using ${t.agent}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="px-2 py-0.5 bg-[#F1EFEc] rounded text-[10px] font-bold uppercase text-secondary">${t.type}</span>
+                        <span class="px-2 py-0.5 bg-[#F1EFEc] rounded text-[10px] font-bold uppercase text-secondary">${t.time}</span>
+                    </div>
+                    <div class="mt-auto pt-4">
+                        <a href="${t.type === 'Task' ? 'task.html' : 'workflows.html'}" class="use-btn w-full h-[36px] bg-[#D97757] text-white rounded-[4px] text-[12px] font-bold flex items-center justify-center hover:bg-[#C4623E]">
+                            Use Template →
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.addEventListener('load', renderTemplates);
+    </script>
+</body>
+</html>

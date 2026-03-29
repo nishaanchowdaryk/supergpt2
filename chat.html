@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat | Super GPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #D97757;
+            --primary-light: #F5E6DF;
+            --primary-dark: #C4623E;
+            --bg: #FFFFFF;
+            --bg-secondary: #F9F8F7;
+            --bg-tertiary: #F1EFEC;
+            --text-primary: #1A1A1A;
+            --text-secondary: #6B6B6B;
+            --text-muted: #9E9E9E;
+            --border: #E8E5E1;
+            --success: #3DAA6E;
+            --warning: #F5A623;
+            --error: #E5534B;
+            --info: #4A90D9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-link.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Chat History Panel */
+        .history-panel {
+            width: 260px;
+            background-color: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-item {
+            padding: 8px 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-left: 2px solid transparent;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .history-item.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        /* Main Chat Area */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: white;
+            position: relative;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--primary-light);
+            border-left: 2px solid var(--primary);
+            color: var(--text-primary);
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background-color: white;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            position: absolute;
+            top: 0;
+        }
+
+        .user-avatar {
+            right: -32px;
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .ai-avatar {
+            left: -32px;
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .input-area {
+            padding: 16px 24px 24px;
+            background-color: white;
+            border-top: 1px solid var(--border);
+        }
+
+        .input-box {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            position: relative;
+        }
+
+        .chat-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            resize: none;
+            min-height: 24px;
+            max-height: 200px;
+        }
+
+        .toggle-switch {
+            width: 32px;
+            height: 18px;
+            background-color: var(--border);
+            border-radius: 9px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .toggle-switch.active {
+            background-color: var(--primary);
+        }
+
+        .toggle-knob {
+            width: 14px;
+            height: 14px;
+            background-color: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle-switch.active .toggle-knob {
+            transform: translateX(14px);
+        }
+
+        /* Markdown Styles */
+        .prose h1, .prose h2, .prose h3 { font-weight: 600; margin-top: 1em; margin-bottom: 0.5em; }
+        .prose p { margin-bottom: 0.75em; }
+        .prose ul, .prose ol { margin-left: 1.5em; margin-bottom: 0.75em; list-style-type: disc; }
+        .prose strong { font-weight: 600; }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            width: fit-content;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 600px;
+            max-height: 80vh;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 h-[56px] bg-white border-b border-[#E8E5E1] flex items-center justify-between px-6 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-[18px] font-bold text-[#D97757]">⚡ Super GPT</span>
+        </div>
+        
+        <div class="flex-1 max-w-[600px] mx-12 relative">
+            <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <input type="text" placeholder="Search agents, tasks, templates..." class="w-full h-[36px] bg-[#F1EFEc] rounded-full pl-10 pr-4 text-[14px] focus:outline-none border-none">
+            <div class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted font-medium">⌘K</div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <a href="task.html" class="h-[36px] px-4 bg-[#D97757] text-white rounded-[6px] text-[14px] font-semibold flex items-center justify-center hover:bg-[#C4623E] transition-colors">
+                + Create Task
+            </a>
+            <div class="relative cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                <div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white flex items-center justify-center text-[10px] text-white font-bold">3</div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-[#D97757] flex items-center justify-center text-white font-bold text-[14px]">NS</div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed top-[56px] left-0 w-[240px] bottom-0 bg-[#F9F8F7] border-r border-[#E8E5E1] flex flex-col z-40 transition-all duration-300 overflow-hidden">
+        <div class="flex-1 py-4 overflow-y-auto">
+            <nav class="flex flex-col px-2 gap-1">
+                <!-- Main Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('main-section')">
+                        <span>Main</span>
+                        <svg id="main-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="main-section" class="space-y-1 mt-1">
+                        <a href="index.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Dashboard</span>
+                        </a>
+                        <a href="chat.html" class="sidebar-link active flex items-center h-[36px] px-3 gap-3 text-primary bg-primary-light rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-bold">Chat</span>
+                        </a>
+                        <a href="agents.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Super GPTs</span>
+                        </a>
+                        <a href="phd-gpt.html" class="sidebar-link flex items-center h-[32px] px-3 pl-8 gap-2 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="text-[14px]">🎓</span> 
+                            <span class="text-[12px] font-medium flex-1">PhD Assistant</span>
+                            <span class="text-[9px] font-bold bg-[#F5E6DF] text-[#D97757] px-1.5 py-0.5 rounded uppercase tracking-wider">Featured</span>
+                        <a href="gpt-builder.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0-.83-.83-.83-2.17 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6l-.86.86v.86c0 .85-.33 1.65-.93 2.25l-1.25 1.25c-.42.42-.47 1.08-.13 1.56l.14.18c.37.48.37 1.15 0 1.63l-.14.18c-.34.48-.29 1.14.13 1.56l1.25 1.25c.42.42 1.08.47 1.56.13l.18-.14c.48-.37 1.15-.37 1.63 0l.18.14c.48.34 1.14.29 1.56-.13l1.25-1.25c.42-.42.47-1.08.13-1.56l-.14-.18c-.37-.48-.37-1.15 0-1.63l.14-.18c.34-.48.29-1.14-.13-1.56Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">GPT Builder</span>
+                        </a>
+                        <a href="skills.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Skills</span>
+                        </a>
+                        <a href="tools.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a2 2 0 0 1-2.83-2.83l-3.94 3.6Z"/><path d="m10 14 3 3"/><path d="m7 17 3 3"/><path d="M17.3 12.7a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.7-2.7a2 2 0 0 0-2.83-2.83l-2.87 2.53Z"/><path d="M3.13 14.73 2 19l4.27-1.13a2 2 0 0 0 1.32-.88l11.15-11.15a2 2 0 0 0-2.83-2.83L4.76 14.16a2 2 0 0 0-.63 1.57Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tools</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Workspace Section -->
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('workspace-section')">
+                        <span>Workspace</span>
+                        <svg id="workspace-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="workspace-section" class="space-y-1 mt-1">
+                        <a href="task.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Tasks / Runs</span>
+                        </a>
+                        <a href="workflows.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Workflows</span>
+                        </a>
+                        <a href="files.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Files / Assets</span>
+                        </a>
+                        <a href="history.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">History</span>
+                        </a>
+                        <a href="templates.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Templates</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- System Section -->
+                <div class="mt-auto pt-4 border-t border-[#E8E5E1] mx-2">
+                    <a href="settings.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                        <span class="group-hover:scale-110 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span> 
+                        <span class="text-[13px] font-medium">Settings</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-[#E8E5E1] bg-white/50 backdrop-blur-sm">
+            <div class="mb-2 flex justify-between text-[11px] font-bold uppercase tracking-wider">
+                <span class="text-muted">Usage</span>
+                <span class="text-primary">47 / 100 tasks</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#E8E5E1] rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-primary to-orange-400" style="width: 47%"></div>
+            </div>
+            <a href="settings.html" class="mt-4 flex items-center justify-center h-[32px] bg-primary-light text-primary rounded-[6px] text-[12px] font-bold hover:bg-primary hover:text-white transition-all">
+                Upgrade to Pro
+            </a>
+        </div>
+    </aside>
+
+    <script>
+        function toggleSidebarSection(id) {
+            const section = document.getElementById(id);
+            const icon = document.getElementById(id + '-icon');
+            if (section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                section.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+    </script>
+
+    <!-- Main Content -->
+    <main class="ml-[240px] pt-[56px] flex h-screen">
+        <!-- History Panel -->
+        <aside class="history-panel">
+        <div class="h-[48px] px-4 flex items-center justify-between border-b border-[#E8E5E1]">
+            <span class="text-[15px] font-bold text-[#D97757]">⚡ Super GPT</span>
+            <button onclick="newChat()" class="text-secondary hover:text-primary">✏️</button>
+        </div>
+        
+        <div class="p-3">
+            <div class="text-[11px] text-muted uppercase font-bold mb-1">Chatting with:</div>
+            <div class="relative">
+                <button onclick="toggleAgentDropdown()" class="w-full h-8 px-3 bg-white border border-[#E8E5E1] rounded-full flex items-center justify-between text-[13px] text-secondary">
+                    <span id="current-agent-display">🤖 Super GPT (Default)</span>
+                    <span>▼</span>
+                </button>
+                <div id="agent-dropdown" class="hidden absolute top-9 left-0 right-0 bg-white border border-[#E8E5E1] rounded-lg shadow-lg z-50 py-1 overflow-hidden">
+                    <div class="px-3 py-2 text-[11px] text-muted uppercase font-bold bg-secondary">Select Agent</div>
+                    <button onclick="selectAgent('🤖 Super GPT (Default)')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">🤖 Super GPT (Default)</button>
+                    <button onclick="selectAgent('✍️ Blog Writer')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">✍️ Blog Writer</button>
+                    <button onclick="selectAgent('💻 Code Reviewer')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">💻 Code Reviewer</button>
+                    <button onclick="selectAgent('🔍 Market Researcher')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">🔍 Market Researcher</button>
+                    <button onclick="selectAgent('📊 Data Analyst')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">📊 Data Analyst</button>
+                    <button onclick="selectAgent('📧 Email Drafter')" class="w-full px-3 py-2 text-left text-[13px] hover:bg-tertiary">📧 Email Drafter</button>
+                    <a href="agents.html" class="block w-full px-3 py-2 text-center text-[12px] text-primary font-medium border-t border-[#E8E5E1] hover:bg-tertiary">See all agents →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-3 mb-4">
+            <div class="relative">
+                <input type="text" placeholder="Search conversations..." class="w-full h-8 pl-8 pr-3 bg-white border border-[#E8E5E1] rounded-md text-[12px] outline-none">
+                <span class="absolute left-2.5 top-1.5 text-muted">🔍</span>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto" id="history-list">
+            <div class="px-4 py-2 text-[11px] text-muted uppercase font-bold">Today</div>
+            <div class="history-item active">
+                <span class="truncate">How to build an AI SaaS product</span>
+                <span class="text-muted hidden group-hover:block">⋯</span>
+            </div>
+            <div class="history-item">
+                <span class="truncate">Write a product launch email</span>
+            </div>
+            <div class="history-item">
+                <span class="truncate">Debug my React component</span>
+            </div>
+
+            <div class="px-4 py-2 mt-4 text-[11px] text-muted uppercase font-bold">Yesterday</div>
+            <div class="history-item">
+                <span class="truncate">Competitor analysis for Mynyfy</span>
+            </div>
+            <div class="history-item">
+                <span class="truncate">Instagram captions for launch</span>
+            </div>
+            <div class="history-item">
+                <span class="truncate">Explain transformer architecture</span>
+            </div>
+
+            <div class="px-4 py-2 mt-4 text-[11px] text-muted uppercase font-bold">Last 7 Days</div>
+            <div class="history-item">
+                <span class="truncate">Growth strategy for CourseCraft</span>
+            </div>
+            <div class="history-item">
+                <span class="truncate">Write a LinkedIn post about AI</span>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-[#E8E5E1]">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-[13px]">🧠 Memory</span>
+                </div>
+                <div class="toggle-switch active" id="memory-toggle" onclick="toggleMemory()">
+                    <div class="toggle-knob"></div>
+                </div>
+            </div>
+            <div class="text-[11px] text-muted mb-4">AI remembers your preferences</div>
+            <div class="border-t border-[#E8E5E1] pt-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-[#D97757] flex items-center justify-center text-white font-bold text-[10px]">NS</div>
+                    <span class="text-[13px] font-medium">Nishaan</span>
+                </div>
+                <button class="text-muted hover:text-primary">⚙️</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-main">
+        <!-- Top Bar -->
+        <header class="h-[56px] px-6 border-b border-[#E8E5E1] flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="px-2 py-0.5 border border-[#D97757] text-[#D97757] text-[12px] rounded-full font-medium" id="agent-badge">🤖 Super GPT</span>
+                <h1 class="text-[15px] font-semibold" id="chat-title">How to build an AI SaaS product</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-secondary px-3 py-1.5 rounded-full border border-[#E8E5E1]">
+                    <span class="text-[12px] font-medium">🔍 Web Search</span>
+                    <div class="toggle-switch active" id="web-search-toggle" onclick="toggleWebSearch()">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+                <button class="text-muted hover:text-primary text-xl">⋯</button>
+            </div>
+        </header>
+
+        <!-- Messages Area -->
+        <div class="messages-container" id="messages-container">
+            <!-- Welcome State (Hidden when messages exist) -->
+            <div id="welcome-state" class="hidden flex-1 flex flex-col items-center justify-center text-center">
+                <span class="text-5xl mb-4">⚡</span>
+                <h2 class="text-2xl font-semibold mb-2">What can I help you with?</h2>
+                <p class="text-muted text-[14px] mb-8">Choose an agent or just start typing.</p>
+                
+                <div class="grid grid-cols-2 gap-4 max-w-2xl">
+                    <div onclick="prefillInput('Write a blog post about AI trends in 2025')" class="p-4 bg-white border border-[#E8E5E1] rounded-lg hover:border-[#D97757] hover:shadow-md transition-all cursor-pointer text-left">
+                        <span class="text-xl mb-2 block">✍️</span>
+                        <div class="font-semibold text-[14px]">Write a blog post</div>
+                        <div class="text-[12px] text-muted">Give me a topic and I'll write it</div>
+                    </div>
+                    <div onclick="prefillInput('Review this code for potential bugs: ')" class="p-4 bg-white border border-[#E8E5E1] rounded-lg hover:border-[#D97757] hover:shadow-md transition-all cursor-pointer text-left">
+                        <span class="text-xl mb-2 block">💻</span>
+                        <div class="font-semibold text-[14px]">Review my code</div>
+                        <div class="text-[12px] text-muted">Paste code for instant feedback</div>
+                    </div>
+                    <div onclick="prefillInput('Research the current state of the Indian SaaS market')" class="p-4 bg-white border border-[#E8E5E1] rounded-lg hover:border-[#D97757] hover:shadow-md transition-all cursor-pointer text-left">
+                        <span class="text-xl mb-2 block">🔍</span>
+                        <div class="font-semibold text-[14px]">Research a topic</div>
+                        <div class="text-[12px] text-muted">Deep dive into any subject</div>
+                    </div>
+                    <div onclick="prefillInput('Draft a professional email for a product launch')" class="p-4 bg-white border border-[#E8E5E1] rounded-lg hover:border-[#D97757] hover:shadow-md transition-all cursor-pointer text-left">
+                        <span class="text-xl mb-2 block">📧</span>
+                        <div class="font-semibold text-[14px]">Draft an email</div>
+                        <div class="text-[12px] text-muted">Professional emails in seconds</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mock Conversation -->
+            <div class="flex flex-col gap-8" id="chat-flow">
+                <!-- User Message -->
+                <div class="flex flex-col items-end relative mr-8">
+                    <div class="message-bubble user-message">
+                        I want to build an AI SaaS product. Where do I start?
+                    </div>
+                    <div class="avatar user-avatar">NS</div>
+                </div>
+
+                <!-- AI Message -->
+                <div class="flex flex-col items-start relative ml-8">
+                    <div class="message-bubble ai-message prose">
+                        <p>Great question! Building an AI SaaS product in 2025 comes down to 5 key decisions:</p>
+                        <p><strong>1. Pick a specific problem</strong><br>Don't build 'AI for everything' — pick one workflow that's painful and repetitive. The best AI SaaS products do one thing 10x better than alternatives.</p>
+                        <p><strong>2. Choose your AI layer</strong><br>- Claude API (best for reasoning + writing tasks)<br>- GPT-4o (multimodal, strong ecosystem)<br>- Gemini (Google ecosystem integration)</p>
+                        <p><strong>3. Define your distribution</strong><br>Who are your first 10 users? How do you reach them? AI products often win through PLG (product-led growth) — free tier → upgrade.</p>
+                        <p><strong>4. Pick your tech stack</strong><br>For Indian founders: Next.js + Firebase + Razorpay + Cloudflare Pages gives you zero running cost at low scale.</p>
+                        <p><strong>5. Launch fast, iterate faster</strong><br>Ship a working demo in 2 weeks. Get 10 users. Charge ₹999/mo. That's your validation.</p>
+                        <p>Want me to go deeper on any of these?</p>
+                    </div>
+                    <div class="avatar ai-avatar">⚡</div>
+                </div>
+
+                <!-- User Message -->
+                <div class="flex flex-col items-end relative mr-8">
+                    <div class="message-bubble user-message">
+                        Yes, tell me more about the tech stack for an Indian market
+                    </div>
+                    <div class="avatar user-avatar">NS</div>
+                </div>
+
+                <!-- AI Message -->
+                <div class="flex flex-col items-start relative ml-8">
+                    <div class="message-bubble ai-message prose">
+                        <p>For the Indian market specifically, here's the stack I'd recommend:</p>
+                        <p><strong>Frontend</strong>: Next.js 14 + Tailwind CSS<br>Fast, SEO-friendly, great DX. Deploy free on Vercel or Cloudflare Pages.</p>
+                        <p><strong>Backend / DB</strong>: Firebase (Firestore + Auth)<br>Free tier is generous. No server management. Real-time updates built-in.</p>
+                        <p><strong>Payments</strong>: Razorpay<br>Best for India — supports UPI, cards, EMI, net banking. Easy API.</p>
+                        <p><strong>AI</strong>: Claude API (Haiku for cheap tasks, Sonnet for complex ones)<br>~₹1–3 per active user per day at typical usage.</p>
+                        <p><strong>Storage</strong>: Cloudflare R2<br>~₹1.25/GB/month. Much cheaper than S3 for Indian startups.</p>
+                        <p><strong>Total running cost at 100 users</strong>: ~₹2,000–5,000/month<br>vs charging ₹999/mo × 100 users = ₹99,900 revenue.</p>
+                        <p>That's a 95%+ margin product. 🚀</p>
+                    </div>
+                    <div class="avatar ai-avatar">⚡</div>
+                </div>
+            </div>
+            
+            <div id="typing-indicator" class="hidden flex flex-col items-start relative ml-8">
+                <div class="typing-indicator">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="avatar ai-avatar">⚡</div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <!-- Extensions Toolbar -->
+            <div class="flex items-center gap-2 mb-3 overflow-x-auto pb-1">
+                <div class="flex items-center gap-1.5 px-3 py-1 bg-blue-50 border border-blue-200 text-blue-600 rounded-full text-[12px] font-medium cursor-pointer hover:bg-blue-100 transition-colors" id="pill-web-search">
+                    <span>🔍</span> Web Search — ON
+                </div>
+                <div class="flex items-center gap-1.5 px-3 py-1 bg-secondary border border-[#E8E5E1] text-secondary rounded-full text-[12px] font-medium cursor-pointer hover:bg-tertiary transition-colors">
+                    <span>📁</span> Google Drive
+                </div>
+                <div class="flex items-center gap-1.5 px-3 py-1 bg-secondary border border-[#E8E5E1] text-secondary rounded-full text-[12px] font-medium cursor-pointer hover:bg-tertiary transition-colors">
+                    <span>💬</span> Notion
+                </div>
+                <button onclick="openExtensions()" class="px-3 py-1 border border-dashed border-[#E8E5E1] text-muted rounded-full text-[12px] font-medium hover:border-primary hover:text-primary transition-colors">
+                    + Apps
+                </button>
+            </div>
+
+            <!-- File Preview Strip -->
+            <div id="file-preview-strip" class="hidden flex items-center gap-2 mb-3 p-2 bg-primary-light border border-primary rounded-lg">
+                <div class="flex items-center gap-2 bg-white px-2 py-1 rounded border border-[#E8E5E1] text-[12px]">
+                    <span id="file-name">document.pdf</span>
+                    <button onclick="removeFile()" class="text-muted hover:text-error">✕</button>
+                </div>
+            </div>
+
+            <div class="input-box">
+                <textarea id="chat-input" placeholder="Message Super GPT… (Shift+Enter for new line)" class="chat-input" rows="1" oninput="autoResize(this)"></textarea>
+                
+                <div class="flex items-center justify-between mt-2">
+                    <div class="flex items-center gap-3">
+                        <button onclick="triggerFileUpload()" class="text-muted hover:text-primary text-lg">📎</button>
+                        <button onclick="toggleVoice()" id="mic-btn" class="text-muted hover:text-primary text-lg">🎤</button>
+                        <button onclick="toggleSlashMenu()" class="text-muted hover:text-primary text-lg">⚡</button>
+                    </div>
+                    <button id="send-btn" onclick="sendMessage()" class="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-white transition-colors" disabled>
+                        <span class="text-xl">↑</span>
+                    </button>
+                </div>
+
+                <!-- Slash Command Menu -->
+                <div id="slash-menu" class="hidden absolute bottom-full left-0 mb-2 w-[240px] bg-white border border-[#E8E5E1] rounded-lg shadow-xl z-50 overflow-hidden">
+                    <div class="px-3 py-2 text-[11px] text-muted uppercase font-bold bg-secondary">Quick Actions</div>
+                    <div class="max-h-[300px] overflow-y-auto">
+                        <button onclick="selectCommand('/search')" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-tertiary text-left">
+                            <span>🔍</span>
+                            <div>
+                                <div class="text-[13px] font-medium">/search</div>
+                                <div class="text-[11px] text-muted">Search the web</div>
+                            </div>
+                        </button>
+                        <button onclick="selectCommand('/image')" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-tertiary text-left">
+                            <span>🖼️</span>
+                            <div>
+                                <div class="text-[13px] font-medium">/image</div>
+                                <div class="text-[11px] text-muted">Generate image description</div>
+                            </div>
+                        </button>
+                        <button onclick="selectCommand('/summarize')" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-tertiary text-left">
+                            <span>📄</span>
+                            <div>
+                                <div class="text-[13px] font-medium">/summarize</div>
+                                <div class="text-[11px] text-muted">Summarize a document</div>
+                            </div>
+                        </button>
+                        <button onclick="selectCommand('/code')" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-tertiary text-left">
+                            <span>💻</span>
+                            <div>
+                                <div class="text-[13px] font-medium">/code</div>
+                                <div class="text-[11px] text-muted">Write or review code</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center text-[11px] text-muted mt-3">
+                Super GPT can make mistakes. Verify important information.
+            </div>
+        </div>
+    </main>
+
+    <!-- Extensions Modal -->
+    <div id="extensions-modal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="p-6 border-b border-[#E8E5E1] flex justify-between items-start">
+                <div>
+                    <h2 class="text-[18px] font-semibold">Extensions & Connected Apps</h2>
+                    <p class="text-[13px] text-muted">Give Super GPT access to your tools and data</p>
+                </div>
+                <button onclick="closeExtensions()" class="text-muted hover:text-primary text-xl">✕</button>
+            </div>
+            
+            <div class="p-4 bg-secondary">
+                <input type="text" placeholder="Search apps..." class="w-full h-9 px-3 border border-[#E8E5E1] rounded-md text-[14px] outline-none">
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- App Card -->
+                    <div class="p-4 border border-[#E8E5E1] rounded-lg flex flex-col gap-3 hover:border-primary transition-all">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white text-lg">🔍</div>
+                            <div class="font-semibold text-[14px]">Web Search</div>
+                        </div>
+                        <p class="text-[12px] text-muted">Search the web in real-time for the latest information.</p>
+                        <div class="flex items-center justify-between mt-auto">
+                            <span class="text-[11px] text-success font-bold">✓ Connected</span>
+                            <button class="text-[11px] text-primary font-bold">Manage</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 border border-[#E8E5E1] rounded-lg flex flex-col gap-3 hover:border-primary transition-all">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-green-600 rounded flex items-center justify-center text-white text-lg">📁</div>
+                            <div class="font-semibold text-[14px]">Google Drive</div>
+                        </div>
+                        <p class="text-[12px] text-muted">Access and create Google Docs and Sheets directly.</p>
+                        <div class="flex items-center justify-between mt-auto">
+                            <span class="text-[11px] text-success font-bold">✓ Connected</span>
+                            <button class="text-[11px] text-primary font-bold">Manage</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 border border-[#E8E5E1] rounded-lg flex flex-col gap-3 hover:border-primary transition-all">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-purple-600 rounded flex items-center justify-center text-white text-lg">💼</div>
+                            <div class="font-semibold text-[14px]">Slack</div>
+                        </div>
+                        <p class="text-[12px] text-muted">Send messages and search channels from your chat.</p>
+                        <div class="flex items-center justify-between mt-auto">
+                            <button onclick="connectApp(this)" class="px-3 py-1 bg-primary text-white text-[11px] font-bold rounded">Connect</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 border border-[#E8E5E1] rounded-lg flex flex-col gap-3 hover:border-primary transition-all">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-red-500 rounded flex items-center justify-center text-white text-lg">📧</div>
+                            <div class="font-semibold text-[14px]">Gmail</div>
+                        </div>
+                        <p class="text-[12px] text-muted">Read and draft emails without leaving Super GPT.</p>
+                        <div class="flex items-center justify-between mt-auto">
+                            <button onclick="connectApp(this)" class="px-3 py-1 bg-primary text-white text-[11px] font-bold rounded">Connect</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-[#E8E5E1] text-center text-[12px] text-muted">
+                More integrations coming soon · <a href="#" class="text-primary">Request an integration →</a>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="file-input" class="hidden" onchange="handleFileSelect(this)">
+
+    <script>
+        const input = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const messagesContainer = document.getElementById('messages-container');
+        const chatFlow = document.getElementById('chat-flow');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+            sendBtn.disabled = textarea.value.trim() === '';
+            sendBtn.classList.toggle('bg-primary', textarea.value.trim() !== '');
+            sendBtn.classList.toggle('bg-muted', textarea.value.trim() === '');
+        }
+
+        function sendMessage() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Hide welcome state
+            document.getElementById('welcome-state').classList.add('hidden');
+            chatFlow.classList.remove('hidden');
+
+            // Append User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'flex flex-col items-end relative mr-8';
+            userMsg.innerHTML = `
+                <div class="message-bubble user-message">${text}</div>
+                <div class="avatar user-avatar">NS</div>
+            `;
+            chatFlow.appendChild(userMsg);
+
+            input.value = '';
+            autoResize(input);
+            scrollToBottom();
+
+            // Show Typing Indicator
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            // Mock AI Response
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'flex flex-col items-start relative ml-8';
+                
+                let responseText = "I've processed your request. How else can I assist you with your AI SaaS journey?";
+                if (text.toLowerCase().includes('headline')) {
+                    responseText = "Here are 3 headline options for your tool:\n\n1. **Write 10x faster.**\n2. **AI-powered productivity.**\n3. **The future of writing.**";
+                }
+
+                aiMsg.innerHTML = `
+                    <div class="message-bubble ai-message prose">${marked.parse(responseText)}</div>
+                    <div class="avatar ai-avatar">⚡</div>
+                `;
+                chatFlow.appendChild(aiMsg);
+                scrollToBottom();
+            }, 1500);
+        }
+
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function newChat() {
+            chatFlow.innerHTML = '';
+            document.getElementById('welcome-state').classList.remove('hidden');
+            document.getElementById('chat-title').innerText = 'New Chat';
+        }
+
+        function toggleAgentDropdown() {
+            document.getElementById('agent-dropdown').classList.toggle('hidden');
+        }
+
+        function selectAgent(agent) {
+            document.getElementById('current-agent-display').innerText = agent;
+            document.getElementById('agent-badge').innerText = agent.split(' ')[0] + ' ' + agent.split(' ').slice(1).join(' ');
+            document.getElementById('agent-dropdown').classList.add('hidden');
+        }
+
+        function prefillInput(text) {
+            input.value = text;
+            autoResize(input);
+            input.focus();
+        }
+
+        function toggleMemory() {
+            document.getElementById('memory-toggle').classList.toggle('active');
+        }
+
+        function toggleWebSearch() {
+            const toggle = document.getElementById('web-search-toggle');
+            toggle.classList.toggle('active');
+            document.getElementById('pill-web-search').classList.toggle('hidden');
+        }
+
+        function toggleSlashMenu() {
+            document.getElementById('slash-menu').classList.toggle('hidden');
+        }
+
+        function selectCommand(cmd) {
+            input.value = cmd + ' ';
+            autoResize(input);
+            toggleSlashMenu();
+            input.focus();
+        }
+
+        function triggerFileUpload() {
+            document.getElementById('file-input').click();
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('file-name').innerText = input.files[0].name;
+                document.getElementById('file-preview-strip').classList.remove('hidden');
+            }
+        }
+
+        function removeFile() {
+            document.getElementById('file-preview-strip').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+        }
+
+        function toggleVoice() {
+            const btn = document.getElementById('mic-btn');
+            const box = document.querySelector('.input-box');
+            
+            if (btn.classList.contains('text-error')) {
+                btn.classList.remove('text-error', 'animate-pulse');
+                box.classList.remove('border-error', 'ring-2', 'ring-error/20');
+                input.placeholder = "Message Super GPT… (Shift+Enter for new line)";
+            } else {
+                btn.classList.add('text-error', 'animate-pulse');
+                box.classList.add('border-error', 'ring-2', 'ring-error/20');
+                input.placeholder = "Listening… speak now";
+                
+                setTimeout(() => {
+                    if (btn.classList.contains('text-error')) {
+                        input.value = "Write me a blog post about AI trends in 2025";
+                        autoResize(input);
+                        toggleVoice();
+                    }
+                }, 3000);
+            }
+        }
+
+        function openExtensions() {
+            document.getElementById('extensions-modal').style.display = 'flex';
+        }
+
+        function closeExtensions() {
+            document.getElementById('extensions-modal').style.display = 'none';
+        }
+
+        function closeModal(e) {
+            if (e.target.id === 'extensions-modal') closeExtensions();
+        }
+
+        function connectApp(btn) {
+            btn.innerHTML = '<span class="animate-spin inline-block">⏳</span>';
+            setTimeout(() => {
+                btn.parentElement.innerHTML = '<span class="text-[11px] text-success font-bold">✓ Connected</span><button class="text-[11px] text-primary font-bold">Manage</button>';
+            }, 1000);
+        }
+
+        // Handle Enter key
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+            if (e.key === '/') {
+                // Optional: trigger slash menu
+            }
+        });
+
+        // Initial scroll
+        scrollToBottom();
+    </script>
+</body>
+</html>

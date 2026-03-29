@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools - Super GPT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FBF9F7; color: #1A1A1A; }
+        .sidebar-link.active { background-color: #F1EFEc; color: #D97757; }
+        .card { background: white; border: 1px solid #E8E5E1; border-radius: 12px; transition: all 0.2s ease; }
+        .card:hover { border-color: #D97757; box-shadow: 0 4px 12px rgba(217, 119, 87, 0.08); transform: translateY(-2px); }
+        .text-muted { color: #8C8782; }
+        .text-secondary { color: #4A4540; }
+        .bg-primary-light { background-color: #FDF2EE; }
+        .text-primary { color: #D97757; }
+        
+        /* Drawer Styles */
+        #tool-drawer {
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #tool-drawer.open { transform: translateX(0); }
+        #drawer-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E8E5E1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D97757; }
+
+        .tool-icon-large { font-size: 32px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #FBF9F7; border-radius: 16px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease forwards; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-[260px] border-r border-[#E8E5E1] bg-white flex flex-col flex-shrink-0">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-8 h-8 bg-[#D97757] rounded-[8px] flex items-center justify-center text-white font-bold text-xl">S</div>
+                <span class="font-bold text-xl tracking-tight">Super GPT</span>
+            </div>
+            
+            <nav class="flex flex-col gap-1">
+                <div class="mb-4">
+                    <button class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-muted uppercase tracking-wider hover:text-primary transition-colors group" onclick="toggleSidebarSection('main-section')">
+                        <span>Main</span>
+                        <svg id="main-section-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="main-section" class="space-y-1 mt-1">
+                        <a href="index.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Dashboard</span>
+                        </a>
+                        <a href="chat.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Chat</span>
+                        </a>
+                        <a href="agents.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Super GPTs</span>
+                        </a>
+                        <a href="phd-gpt.html" class="sidebar-link flex items-center h-[32px] px-3 pl-8 gap-2 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="text-[14px]">🎓</span> 
+                            <span class="text-[12px] font-medium flex-1">PhD Assistant</span>
+                            <span class="text-[9px] font-bold bg-[#F5E6DF] text-[#D97757] px-1.5 py-0.5 rounded uppercase tracking-wider">Featured</span>
+                        <a href="gpt-builder.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0-.83-.83-.83-2.17 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6l-.86.86v.86c0 .85-.33 1.65-.93 2.25l-1.25 1.25c-.42.42-.47 1.08-.13 1.56l.14.18c.37.48.37 1.15 0 1.63l-.14.18c-.34.48-.29 1.14.13 1.56l1.25 1.25c.42.42 1.08.47 1.56.13l.18-.14c.48-.37 1.15-.37 1.63 0l.18.14c.48.34 1.14.29 1.56-.13l1.25-1.25c.42-.42.47-1.08.13-1.56l-.14-.18c-.37-.48-.37-1.15 0-1.63l.14-.18c.34-.48.29-1.14-.13-1.56Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">GPT Builder</span>
+                        </a>
+                        <a href="skills.html" class="sidebar-link flex items-center h-[36px] px-3 gap-3 text-secondary hover:bg-[#F1EFEc] hover:text-primary rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-medium">Skills</span>
+                        </a>
+                        <a href="tools.html" class="sidebar-link active flex items-center h-[36px] px-3 gap-3 text-primary bg-primary-light rounded-[6px] transition-all group">
+                            <span class="group-hover:scale-110 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a2 2 0 0 1-2.83-2.83l-3.94 3.6Z"/><path d="m10 14 3 3"/><path d="m7 17 3 3"/><path d="M17.3 12.7a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.7-2.7a2 2 0 0 0-2.83-2.83l-2.87 2.53Z"/><path d="M3.13 14.73 2 19l4.27-1.13a2 2 0 0 0 1.32-.88l11.15-11.15a2 2 0 0 0-2.83-2.83L4.76 14.16a2 2 0 0 0-.63 1.57Z"/></svg>
+                            </span> 
+                            <span class="text-[13px] font-bold">Tools</span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        <!-- Top Navbar -->
+        <header class="h-[64px] border-b border-[#E8E5E1] bg-white flex items-center justify-between px-8 flex-shrink-0">
+            <div class="flex items-center gap-4 w-1/2">
+                <div class="relative w-full max-w-md">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="tool-search" placeholder="Search 25+ tools..." class="w-full h-[38px] pl-10 pr-4 bg-[#FBF9F7] border border-[#E8E5E1] rounded-[8px] text-[13px] focus:outline-none focus:border-[#D97757] transition-all">
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button class="w-10 h-10 rounded-full hover:bg-[#FBF9F7] flex items-center justify-center text-secondary relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-[#D97757] rounded-full border-2 border-white"></span>
+                </button>
+                <div class="h-8 w-[1px] bg-[#E8E5E1]"></div>
+                <div class="flex items-center gap-3 pl-2">
+                    <div class="text-right">
+                        <div class="text-[13px] font-bold leading-none">Nishaan K.</div>
+                        <div class="text-[11px] text-muted mt-1">Pro Plan</div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#D97757] to-[#F5A623] flex items-center justify-center text-white font-bold text-sm shadow-sm">NK</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-8 space-y-8">
+            <!-- Header & Stats -->
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-[28px] font-bold text-primary">Toolbox</h1>
+                    <p class="text-secondary mt-1">Access and manage all 25+ specialized AI tools.</p>
+                </div>
+                <div class="flex gap-4">
+                    <div class="card px-4 py-3 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7"/><path d="M16 5V3"/><path d="M8 5V3"/><path d="M3 9h18"/><path d="M15 15h6"/><path d="M18 12v6"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-[18px] font-bold leading-none">142</div>
+                            <div class="text-[11px] text-muted mt-1 uppercase font-bold tracking-wider">Uses Today</div>
+                        </div>
+                    </div>
+                    <div class="card px-4 py-3 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="m17 5-5-3-5 3"/><path d="m17 19-5 3-5-3"/><path d="M2 12h20"/><path d="m5 7-3 5 3 5"/><path d="m19 7 3 5-3 5"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-[18px] font-bold leading-none">8.4h</div>
+                            <div class="text-[11px] text-muted mt-1 uppercase font-bold tracking-wider">Time Saved</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pinned & Recent -->
+            <div class="grid grid-cols-2 gap-8">
+                <section>
+                    <h2 class="text-[14px] font-bold text-muted uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-6 0v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                        Pinned Tools
+                    </h2>
+                    <div class="grid grid-cols-2 gap-4" id="pinned-tools">
+                        <!-- Pinned items will be injected here -->
+                    </div>
+                </section>
+                <section>
+                    <h2 class="text-[14px] font-bold text-muted uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                        Recently Used
+                    </h2>
+                    <div class="grid grid-cols-2 gap-4" id="recent-tools">
+                        <!-- Recent items will be injected here -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Categories -->
+            <div class="space-y-12 pb-20" id="tool-categories">
+                <!-- Categories and tools will be injected here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Tool Drawer Overlay -->
+    <div id="drawer-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-40" onclick="closeToolDrawer()"></div>
+
+    <!-- Tool Drawer -->
+    <div id="tool-drawer" class="fixed top-0 right-0 h-full w-[800px] bg-[#FBF9F7] shadow-2xl z-50 flex overflow-hidden">
+        <!-- Main Drawer Content -->
+        <div class="flex-1 flex flex-col bg-white border-l border-[#E8E5E1]">
+            <header class="h-[64px] border-b border-[#E8E5E1] flex items-center justify-between px-6 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="drawer-icon" class="text-2xl"></div>
+                    <div>
+                        <h2 id="drawer-title" class="text-[16px] font-bold leading-none">Tool Name</h2>
+                        <p id="drawer-category" class="text-[11px] text-muted mt-1 uppercase font-bold tracking-wider">Category</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="p-2 hover:bg-[#FBF9F7] rounded-lg text-secondary" title="Pin Tool">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-6 0v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                    </button>
+                    <button class="p-2 hover:bg-[#FBF9F7] rounded-lg text-secondary" onclick="closeToolDrawer()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-8 space-y-8">
+                <div class="max-w-2xl mx-auto space-y-8">
+                    <div class="space-y-2">
+                        <h3 class="text-[20px] font-bold" id="drawer-full-title">Tool Name</h3>
+                        <p id="drawer-description" class="text-secondary leading-relaxed">Description goes here.</p>
+                    </div>
+
+                    <!-- Tool Interface Area -->
+                    <div id="tool-interface" class="space-y-6">
+                        <!-- Dynamic inputs based on tool -->
+                    </div>
+
+                    <div class="pt-6 border-t border-[#E8E5E1] flex justify-end gap-3">
+                        <button class="px-6 h-[44px] border border-[#E8E5E1] rounded-[8px] font-bold text-secondary hover:bg-[#FBF9F7] transition-all">Reset</button>
+                        <button class="px-8 h-[44px] bg-[#D97757] text-white rounded-[8px] font-bold hover:bg-[#C4623E] shadow-sm transition-all flex items-center gap-2">
+                            <span>Generate</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Assist Sidebar (Internal) -->
+        <div class="w-[280px] bg-[#FBF9F7] border-l border-[#E8E5E1] flex flex-col flex-shrink-0">
+            <header class="h-[64px] border-b border-[#E8E5E1] flex items-center px-6 flex-shrink-0">
+                <span class="text-[12px] font-bold uppercase tracking-widest text-primary">AI Assist</span>
+            </header>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <div class="space-y-3">
+                    <h4 class="text-[13px] font-bold">Quick Suggestions</h4>
+                    <div class="space-y-2">
+                        <button class="w-full text-left p-3 bg-white border border-[#E8E5E1] rounded-lg text-[12px] hover:border-primary transition-all">Make it more professional</button>
+                        <button class="w-full text-left p-3 bg-white border border-[#E8E5E1] rounded-lg text-[12px] hover:border-primary transition-all">Shorten the output</button>
+                        <button class="w-full text-left p-3 bg-white border border-[#E8E5E1] rounded-lg text-[12px] hover:border-primary transition-all">Add more detail</button>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <h4 class="text-[13px] font-bold">Related Tools</h4>
+                    <div class="space-y-2" id="related-tools">
+                        <!-- Related tools will be injected here -->
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-[#E8E5E1] bg-white">
+                <div class="relative">
+                    <textarea placeholder="Ask AI to refine..." class="w-full h-[80px] p-3 text-[12px] bg-[#FBF9F7] border border-[#E8E5E1] rounded-lg focus:outline-none focus:border-primary resize-none"></textarea>
+                    <button class="absolute bottom-2 right-2 p-1.5 bg-primary text-white rounded-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const toolsData = [
+            // Category: Create
+            { id: 'blog-writer', title: 'Blog Writer', category: 'Create', icon: '✍️', desc: 'Generate SEO-optimized blog posts from a topic or brief.', pinned: true, recent: true },
+            { id: 'email-composer', title: 'Email Composer', category: 'Create', icon: '✉️', desc: 'Draft professional emails for any scenario instantly.', pinned: true, recent: false },
+            { id: 'social-post', title: 'Social Media Post', category: 'Create', icon: '📱', desc: 'Create engaging posts for LinkedIn, Twitter, and Instagram.', pinned: false, recent: true },
+            { id: 'ad-copy', title: 'Ad Copy Generator', category: 'Create', icon: '📢', desc: 'High-converting copy for Google, Meta, and LinkedIn ads.', pinned: false, recent: false },
+            { id: 'script-writer', title: 'Video Script', category: 'Create', icon: '🎬', desc: 'Scripts for YouTube, TikTok, or corporate presentations.', pinned: false, recent: false },
+
+            // Category: Edit
+            { id: 'grammar-fix', title: 'Grammar Fixer', category: 'Edit', icon: '✨', desc: 'Perfect your writing with advanced grammar and style checks.', pinned: true, recent: true },
+            { id: 'tone-shifter', title: 'Tone Shifter', category: 'Edit', icon: '🎭', desc: 'Change the mood of your text from formal to casual and back.', pinned: false, recent: false },
+            { id: 'summarizer', title: 'Summarizer', category: 'Edit', icon: '📝', desc: 'Condense long articles or documents into key bullet points.', pinned: true, recent: false },
+            { id: 'paraphraser', title: 'Paraphraser', category: 'Edit', icon: '🔄', desc: 'Rewrite sentences while keeping the original meaning.', pinned: false, recent: true },
+
+            // Category: Academic
+            { id: 'citation-gen', title: 'Citation Gen', category: 'Academic', icon: '📖', desc: 'Generate APA, MLA, or Chicago citations for any source.', pinned: true, recent: true },
+            { id: 'thesis-helper', title: 'Thesis Helper', category: 'Academic', icon: '🎓', desc: 'Refine your research question and thesis statement.', pinned: false, recent: false },
+            { id: 'paper-analyzer', title: 'Paper Analyzer', category: 'Academic', icon: '🔬', desc: 'Extract key findings and methodologies from research papers.', pinned: false, recent: false },
+            { id: 'plagiarism-check', title: 'Plagiarism Check', category: 'Academic', icon: '🛡️', desc: 'Scan your text for potential matches and originality.', pinned: false, recent: false },
+
+            // Category: Marketing
+            { id: 'seo-optimizer', title: 'SEO Optimizer', category: 'Marketing', icon: '🚀', desc: 'Optimize your content for search engine rankings.', pinned: false, recent: false },
+            { id: 'brand-voice', title: 'Brand Voice', category: 'Marketing', icon: '🗣️', desc: 'Ensure all content aligns with your brand guidelines.', pinned: false, recent: false },
+            { id: 'keyword-research', title: 'Keyword Research', category: 'Marketing', icon: '🔍', desc: 'Find high-volume, low-competition keywords for your niche.', pinned: false, recent: false },
+            { id: 'competitor-analysis', title: 'Competitor Analysis', category: 'Marketing', icon: '📊', desc: 'Analyze competitor strategies and content gaps.', pinned: false, recent: false },
+
+            // Category: Data
+            { id: 'data-cleaner', title: 'Data Cleaner', category: 'Data', icon: '🧹', desc: 'Clean and format messy datasets for analysis.', pinned: false, recent: false },
+            { id: 'sql-generator', title: 'SQL Generator', category: 'Data', icon: '💾', desc: 'Convert natural language into complex SQL queries.', pinned: false, recent: false },
+            { id: 'chart-maker', title: 'Chart Maker', category: 'Data', icon: '📈', desc: 'Create beautiful visualizations from your data.', pinned: false, recent: false },
+            { id: 'formula-expert', title: 'Excel Expert', category: 'Data', icon: '📑', desc: 'Generate complex Excel or Google Sheets formulas.', pinned: false, recent: false },
+
+            // Category: Productivity
+            { id: 'meeting-notes', title: 'Meeting Notes', category: 'Productivity', icon: '📅', desc: 'Turn messy meeting notes into actionable tasks.', pinned: false, recent: false },
+            { id: 'task-prioritizer', title: 'Task Prioritizer', category: 'Productivity', icon: '⚖️', desc: 'Organize your to-do list using the Eisenhower Matrix.', pinned: false, recent: false },
+            { id: 'time-tracker', title: 'Time Tracker', category: 'Productivity', icon: '⏱️', desc: 'Analyze how you spend your time and find efficiencies.', pinned: false, recent: false },
+            { id: 'goal-setter', title: 'Goal Setter', category: 'Productivity', icon: '🎯', desc: 'Break down big goals into manageable daily actions.', pinned: false, recent: false }
+        ];
+
+        function renderTools() {
+            const pinnedContainer = document.getElementById('pinned-tools');
+            const recentContainer = document.getElementById('recent-tools');
+            const categoriesContainer = document.getElementById('tool-categories');
+
+            // Clear containers
+            pinnedContainer.innerHTML = '';
+            recentContainer.innerHTML = '';
+            categoriesContainer.innerHTML = '';
+
+            // Render Pinned
+            toolsData.filter(t => t.pinned).forEach(tool => {
+                pinnedContainer.appendChild(createToolCard(tool));
+            });
+
+            // Render Recent
+            toolsData.filter(t => t.recent).forEach(tool => {
+                recentContainer.appendChild(createToolCard(tool));
+            });
+
+            // Render Categories
+            const categories = [...new Set(toolsData.map(t => t.category))];
+            categories.forEach(cat => {
+                const section = document.createElement('section');
+                section.innerHTML = `
+                    <h2 class="text-[18px] font-bold text-primary mb-6 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-primary-light flex items-center justify-center text-[16px]">${getCategoryIcon(cat)}</span>
+                        ${cat} Tools
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        ${toolsData.filter(t => t.category === cat).map(t => createToolCardHtml(t)).join('')}
+                    </div>
+                `;
+                categoriesContainer.appendChild(section);
+            });
+        }
+
+        function createToolCard(tool) {
+            const div = document.createElement('div');
+            div.className = 'card p-4 flex items-start gap-4 cursor-pointer group';
+            div.onclick = () => openToolDrawer(tool.id);
+            div.innerHTML = `
+                <div class="w-10 h-10 rounded-lg bg-[#FBF9F7] flex items-center justify-center text-xl group-hover:scale-110 transition-transform">${tool.icon}</div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-[14px] font-bold leading-tight truncate">${tool.title}</h3>
+                    <p class="text-[11px] text-muted mt-1 line-clamp-2">${tool.desc}</p>
+                </div>
+            `;
+            return div;
+        }
+
+        function createToolCardHtml(tool) {
+            return `
+                <div class="card p-5 space-y-4 cursor-pointer group" onclick="openToolDrawer('${tool.id}')">
+                    <div class="flex justify-between items-start">
+                        <div class="w-12 h-12 rounded-xl bg-[#FBF9F7] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">${tool.icon}</div>
+                        <button class="p-1.5 text-muted hover:text-primary transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-6 0v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+                        </button>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-[15px]">${tool.title}</h3>
+                        <p class="text-[12px] text-secondary mt-1 leading-relaxed">${tool.desc}</p>
+                    </div>
+                    <div class="pt-2 flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-muted uppercase tracking-wider">${tool.category}</span>
+                        <span class="text-[11px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">Open Tool →</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getCategoryIcon(cat) {
+            const icons = { 'Create': '✍️', 'Edit': '✨', 'Academic': '🎓', 'Marketing': '🚀', 'Data': '📊', 'Productivity': '⏱️' };
+            return icons[cat] || '🛠️';
+        }
+
+        function openToolDrawer(toolId) {
+            const tool = toolsData.find(t => t.id === toolId);
+            if (!tool) return;
+
+            document.getElementById('drawer-icon').textContent = tool.icon;
+            document.getElementById('drawer-title').textContent = tool.title;
+            document.getElementById('drawer-category').textContent = tool.category;
+            document.getElementById('drawer-full-title').textContent = tool.title;
+            document.getElementById('drawer-description').textContent = tool.desc;
+
+            // Render dynamic interface
+            const interfaceContainer = document.getElementById('tool-interface');
+            interfaceContainer.innerHTML = `
+                <div class="space-y-2">
+                    <label class="text-[13px] font-bold">Main Input</label>
+                    <textarea placeholder="Enter your text or topic here..." class="w-full h-[160px] p-4 bg-[#FBF9F7] border border-[#E8E5E1] rounded-[12px] focus:outline-none focus:border-primary transition-all resize-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-[13px] font-bold">Tone</label>
+                        <select class="w-full h-[40px] px-3 bg-[#FBF9F7] border border-[#E8E5E1] rounded-[8px] text-[13px] focus:outline-none">
+                            <option>Professional</option>
+                            <option>Casual</option>
+                            <option>Academic</option>
+                            <option>Creative</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[13px] font-bold">Length</label>
+                        <select class="w-full h-[40px] px-3 bg-[#FBF9F7] border border-[#E8E5E1] rounded-[8px] text-[13px] focus:outline-none">
+                            <option>Short</option>
+                            <option>Medium</option>
+                            <option>Long</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+
+            // Render related tools
+            const relatedContainer = document.getElementById('related-tools');
+            relatedContainer.innerHTML = '';
+            toolsData.filter(t => t.category === tool.category && t.id !== tool.id).slice(0, 3).forEach(rel => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-3 bg-white border border-[#E8E5E1] rounded-lg text-[12px] hover:border-primary transition-all flex items-center gap-3';
+                btn.onclick = () => openToolDrawer(rel.id);
+                btn.innerHTML = `<span>${rel.icon}</span> <span>${rel.title}</span>`;
+                relatedContainer.appendChild(btn);
+            });
+
+            document.getElementById('tool-drawer').classList.add('open');
+            document.getElementById('drawer-overlay').classList.add('open');
+        }
+
+        function closeToolDrawer() {
+            document.getElementById('tool-drawer').classList.remove('open');
+            document.getElementById('drawer-overlay').classList.remove('open');
+        }
+
+        function toggleSidebarSection(id) {
+            const section = document.getElementById(id);
+            const icon = document.getElementById(id + '-icon');
+            if (section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                section.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        // Search Logic
+        document.getElementById('tool-search').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('#tool-categories .card');
+            cards.forEach(card => {
+                const title = card.querySelector('h3').textContent.toLowerCase();
+                const desc = card.querySelector('p').textContent.toLowerCase();
+                if (title.includes(term) || desc.includes(term)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // Initial Render
+        renderTools();
+    </script>
+</body>
+</html>
